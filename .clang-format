@@ -1,0 +1,11 @@
+---
+BasedOnStyle: google
+Language: Cpp
+PointerAlignment: Right
+DerivePointerAlignment: true
+SpaceBeforeParensOptions:
+  AfterForeachMacros: false
+SpaceBeforeParens: Custom
+StatementMacros:
+  - PyObject_HEAD
+SpaceBeforeInheritanceColon: false
