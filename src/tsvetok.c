@@ -187,6 +187,7 @@ typedef struct {
   char *current_symbol;
   int current_petal;
   int clicked_index;  // -1 means no hexagon clicked
+  cui_color clicked_color;
 } flower_state;
 
 static cui_vec2 petals[6][6];
@@ -245,7 +246,7 @@ static void paint_flower(cui_ctx *ui, cui_rect r, void *user) {
     flower_scale(pts, petals[i], &flower);
     float const t = cui_animate(ui, i, s->clicked_index == i ? 1.0f : 0.0f);
     cui_color fill = cui_mix(cui_color_of(ui, CUI_COLOR_SURFACE_MUTED),
-                             cui_color_of(ui, CUI_COLOR_ACCENT), t);
+                             cui_color_of(ui, s->clicked_color), t);
     cui_draw_polygon(ui, pts, 6, fill);
 
     cui_rect icon_rc = {.x = pts[3].x,
@@ -310,6 +311,7 @@ static flower_state create_flower_state(int const count) {
       .clicked_index = -1,
       .count = count,
       .current_symbol = all_symbols[cur_idx],
+      .clicked_color = CUI_COLOR_ACCENT,
   };
   for (int petal_idx = 0; petal_idx != 6; ++petal_idx) {
     for (int item_idx = 0; item_idx != count; ++item_idx) {
@@ -404,6 +406,7 @@ int main(void) {
           snprintf(level_str, sizeof level_str, "%d", level);
         } else if (state.clicked_index != -1) {
           hearts -= 1;
+          state.clicked_color = CUI_COLOR_DANGER;
         }
       }
     }
