@@ -190,7 +190,7 @@ typedef struct {
   cui_color clicked_color;
 } flower_state;
 
-static cui_vec2 petals[6][6];
+static cui_vec2 g_petals[6][6];
 
 static bool point_in_hexagon(cui_vec2 const pts[6], float px, float py) {
   // quick check inside rectangle
@@ -243,7 +243,7 @@ static void paint_flower(cui_ctx *ui, cui_rect r, void *user) {
   flower_size const flower = get_flower_size(&r);
   cui_vec2 pts[6];
   for (int i = 0; i < 6; i++) {
-    flower_scale(pts, petals[i], &flower);
+    flower_scale(pts, g_petals[i], &flower);
     float const t = cui_animate(ui, i, s->clicked_index == i ? 1.0f : 0.0f);
     cui_color fill = cui_mix(cui_color_of(ui, CUI_COLOR_SURFACE_MUTED),
                              cui_color_of(ui, s->clicked_color), t);
@@ -358,7 +358,7 @@ int main(void) {
     float hy = ring_radius * sinf(angle);
 
     // Generate 6 vertices of the hexagon
-    cui_vec2 *pts = petals[i];
+    cui_vec2 *pts = g_petals[i];
     for (int j = 0; j < 6; j++) {
       float a = j * (PI / 3.0f);
       pts[j].x = hx + hex_radius * cosf(a);
@@ -414,7 +414,7 @@ int main(void) {
 
         for (int i = 0; i < 6; i++) {
           cui_vec2 pts[6];
-          flower_scale(pts, petals[i], &flower);
+          flower_scale(pts, g_petals[i], &flower);
           if (point_in_hexagon(pts, mx, my)) {
             hit = i;
             break;
