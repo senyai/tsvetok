@@ -331,6 +331,20 @@ static flower_state create_flower_state(int const count) {
 
 extern double cui__plat_now(void);
 
+static void paint_timer(cui_ctx *ui, cui_rect r, void *user) {
+  float remaining_ratio = *((float *)user);
+  if (remaining_ratio < 0.0f) remaining_ratio = 0.0f;
+  if (remaining_ratio > 1.0f) remaining_ratio = 1.0f;
+  r.h -= 200.0f;
+  r.y += 100.0f;
+  cui_draw_rect(ui, r, CUI_CORNERS(4), CUI_COLOR_BORDER_STRONG);
+
+  float const fg_height = r.h * remaining_ratio;
+  cui_rect fg = {
+      .x = r.x, .y = r.y + (r.h - fg_height), .w = r.w, .h = fg_height};
+  cui_draw_rect(ui, fg, CUI_CORNERS(4), CUI_COLOR_ACCENT);
+}
+
 int main(void) {
   g_random_state = raninit(cui__plat_now());
 
@@ -362,23 +376,32 @@ int main(void) {
   flower_state state = create_flower_state(1);
   int level = 1;
   int hearts = 3;
+  float seconds_passed = 0.0f;
+  float seconds_total = 5.0f;
   static char level_str[16] = {'1'};
 
   while (cui_app_frame(app)) {
     cui_ctx *ui = cui_app_ui(app);
-
+    seconds_passed += cui_delta_time(ui);
+    cui_request_wakeup(ui, 0.05f);
+    float const time = seconds_passed / seconds_total;
     cui_column(ui, .gap = -60, .width = CUI_FILL, .height = CUI_FILL,
                .bg = CUI_COLOR_SUCCESS) {
       cui_row(ui, .pad = 10, .width = CUI_FILL, .justify = CUI_JUSTIFY_END) {
-        cui_canvas_result cr =
-            cui_canvas(ui, "hearts", CUI_FILL, CUI_FILL, paint_hearts, &hearts,
-                       sizeof(hearts));
+        cui_canvas(ui, "hearts", CUI_FILL, CUI_FILL, paint_hearts, &hearts,
+                   sizeof(hearts));
         cui_text(ui, level_str, .font = CUI_FONT_MEDIUM, .size = 31,
                  .color = CUI_COLOR_ACCENT);
       }
 
-      cui_canvas_result cr = cui_canvas(ui, "flower", CUI_FILL, CUI_FILL,
-                                        paint_flower, &state, sizeof(state));
+      cui_canvas_result cr;
+      cui_row(ui, .gap = -10, .width = CUI_FILL, .height = CUI_FILL) {
+        cui_canvas(ui, "timer", CUI_PX(30), CUI_FILL, paint_timer, &time,
+                   sizeof(time));
+
+        cr = cui_canvas(ui, "flower", CUI_FILL, CUI_FILL, paint_flower, &state,
+                        sizeof(state));
+      }
       cui_row(ui, .pad = 10, .width = CUI_FILL, .justify = CUI_JUSTIFY_END) {
         cui_button(ui, "Give up", .size = CUI_SIZE_SM);
       }
@@ -403,9 +426,11 @@ int main(void) {
         if (state.clicked_index == state.current_petal) {
           state = create_flower_state(1);
           level += 1;
+          seconds_passed = 0.0f;
           snprintf(level_str, sizeof level_str, "%d", level);
         } else if (state.clicked_index != -1) {
           hearts -= 1;
+          seconds_passed = 0.0f;
           state.clicked_color = CUI_COLOR_DANGER;
         }
       }
