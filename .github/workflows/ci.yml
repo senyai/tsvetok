@@ -7,6 +7,20 @@ on:
     branches: ["main"]
 
 jobs:
+  compile:
+    name: Compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - name: Install X11 dev libraries
+        run: sudo apt-get install -y libx11-dev
+      - name: cmake
+        run: cmake -S . -B build -G "Ninja Multi-Config"
+      - name: release
+        run: cmake --build build --config Release
+
   format:
     name: "clang-format"
     runs-on: ubuntu-latest
