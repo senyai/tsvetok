@@ -4,6 +4,7 @@
 // screens
 struct cui_app;
 typedef void* (*screen_function_t)(struct cui_app* app);
+void* screen_start(struct cui_app* app);
 void* screen_tsvetok(struct cui_app* app);
 void* screen_end(struct cui_app* app);
 

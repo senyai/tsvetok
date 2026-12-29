@@ -17,10 +17,13 @@ void *screen_end(cui_app *app) {
                g_game_result.level);
       cui_heading(ui, level_str, 3);
       cui_row(ui, .gap = 13) {
+        if (cui_button(ui, "Main screen", .variant = CUI_BUTTON_PRIMARY)) {
+          return screen_start;
+        }
         if (cui_button(ui, "Play again")) {
           return screen_tsvetok;
         }
-        if (cui_button(ui, "Exit")) {
+        if (cui_button(ui, "Exit", .variant = CUI_BUTTON_DANGER)) {
           return NULL;
         }
       }
