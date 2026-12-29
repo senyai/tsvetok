@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "levels.h"
 #include "utils.h"
 GameResult g_game_result;
 
@@ -211,7 +212,8 @@ typedef struct {
 } flower_size;
 
 typedef struct {
-  int count;  // number of symbols per petal
+  SymbolCount count;  // number of symbols per petal
+  float symbol_scale;
   // we need to support Khmer language with 70+ letters.
   char *symbols[6][7];  // up to 7 symbols per petal
   char *current_symbol;
@@ -241,7 +243,7 @@ static inline void flower_scale(cui_vec2 dst[6], cui_vec2 const petals[6],
 static void paint_flower(cui_ctx *ui, cui_rect r, void *user) {
   flower_state const *s = (flower_state *)user;
   flower_size const flower = get_flower_size(&r);
-  float const symbol_scale = flower.scale * 0.2;
+  float const symbol_scale = flower.scale * s->symbol_scale;
   cui_vec2 pts[6];
   for (int i = 0; i < 6; i++) {
     flower_scale(pts, g_petals[i], &flower);
@@ -256,11 +258,11 @@ static void paint_flower(cui_ctx *ui, cui_rect r, void *user) {
                         .w = (pts[0].x - pts[3].x),
                         .h = (pts[1].y - pts[4].y)};
     switch (s->count) {
-      case 1:
+      case COUNT_ONE:
         cui_draw_icon(ui, s->symbols[i][0], icon_rc, symbol_scale,
                       CUI_COLOR_FOREGROUND);
         break;
-      case 4:
+      case COUNT_FOUR:
         icon_rc.h /= 4;
         icon_rc.w /= 4;
         icon_rc.x += icon_rc.w * 1.5;
@@ -280,7 +282,7 @@ static void paint_flower(cui_ctx *ui, cui_rect r, void *user) {
         cui_draw_icon(ui, s->symbols[i][3], icon_rc, symbol_scale,
                       CUI_COLOR_FOREGROUND);
         break;
-      case 7:
+      case COUNT_SEVEN:
         icon_rc.h /= 4;
         icon_rc.w /= 4;
         icon_rc.x += icon_rc.w * 1.5;
@@ -349,7 +351,7 @@ static void paint_hearts(cui_ctx *ui, cui_rect r, void *user) {
                1.3, color);
   }
 }
-static flower_state create_flower_state(int const count) {
+static flower_state create_flower_state(LevelInfo const *level_info) {
   int const len_symbols = (sizeof(all_symbols) / sizeof(*all_symbols));
   int indices[len_symbols];
   for (int i = 0; i != len_symbols; ++i) {
@@ -357,9 +359,11 @@ static flower_state create_flower_state(int const count) {
   }
 
   uint32_t const cur_idx = ranval(&g_random_state) % len_symbols;
+  SymbolCount const count = level_info->symbol_count;
   flower_state ret = {
-      .clicked_index = -1,
       .count = count,
+      .symbol_scale = level_info->symbol_scale,
+      .clicked_index = -1,
       .current_symbol = all_symbols[cur_idx],
       .clicked_color = CUI_COLOR_ACCENT,
   };
@@ -394,11 +398,16 @@ static void paint_timer(cui_ctx *ui, cui_rect r, void *user) {
 }
 
 void *screen_tsvetok(cui_app *app) {
-  flower_state state = create_flower_state(1);
-  int level = 1;
+  LevelInfo level_info = {};
+  LevelIterator level_iter = {.current_set = g_levels_easy};
+  if (!iter_levels(&level_info, &level_iter)) {
+    goto next_screen;  // why would anyone pass us 0 levels?
+  }
+
+  flower_state state = create_flower_state(&level_info);
   int hearts = 3;
   float seconds_passed = 0.0f;
-  float seconds_total = 5.0f;
+  float seconds_total = level_info.timeout_s;
   static char level_str[16] = {'1'};
 
   while (cui_app_frame(app)) {
@@ -408,7 +417,7 @@ void *screen_tsvetok(cui_app *app) {
     if (seconds_passed >= seconds_total) {
       seconds_passed = 0;
       if (--hearts == 0) {
-        goto finish;
+        goto next_screen;
       }
     }
     float const time = seconds_passed / seconds_total;
@@ -431,7 +440,7 @@ void *screen_tsvetok(cui_app *app) {
       }
       cui_row(ui, .pad = 10, .width = CUI_FILL, .justify = CUI_JUSTIFY_END) {
         if (cui_button(ui, "Give up", .size = CUI_SIZE_SM)) {
-          goto finish;
+          goto next_screen;
         }
       }
 
@@ -475,16 +484,28 @@ void *screen_tsvetok(cui_app *app) {
         cr.clicked = true;
         state.clicked_index = 0;
       }
+      if (cui_key_pressed(ui, CUI_KEY_F11)) {
+        if (cui_app_window_state(NULL) == CUI_WINDOW_FULLSCREEN)
+          cui_app_restore(NULL);
+        else
+          cui_app_fullscreen(NULL);
+      }
 
       if (cr.clicked) {
         if (state.clicked_index == state.current_petal) {
-          state = create_flower_state(1);
-          level += 1;
+          if (!iter_levels(&level_info, &level_iter)) {
+            goto next_screen;
+          }
+          seconds_total = level_info.timeout_s;
+          if (level_info.add_heart) {
+            hearts = hearts >= 3 ? hearts : hearts + 1;
+          }
+          state = create_flower_state(&level_info);
           seconds_passed = 0.0f;
-          snprintf(level_str, sizeof level_str, "%d", level);
+          snprintf(level_str, sizeof level_str, "%d", level_iter.total_level);
         } else if (state.clicked_index != -1) {
           if (--hearts == 0) {
-            goto finish;
+            goto next_screen;
           }
 
           seconds_passed = 0.0f;
@@ -492,16 +513,9 @@ void *screen_tsvetok(cui_app *app) {
         }
       }
     }
-
-    if (cui_key_pressed(ui, CUI_KEY_F11)) {
-      if (cui_app_window_state(NULL) == CUI_WINDOW_FULLSCREEN)
-        cui_app_restore(NULL);
-      else
-        cui_app_fullscreen(NULL);
-    }
   }
   return NULL;
-finish:
-  g_game_result.level = level;
+next_screen:
+  g_game_result.level = level_iter.total_level;
   return screen_end;
 }

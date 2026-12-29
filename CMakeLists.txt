@@ -11,6 +11,8 @@ add_executable(tsvetok
     src/screen_end.c
     src/utils.c
     src/utils.h
+    src/levels.c
+    src/levels.h
     src/settings/msgpack.c
     src/settings/msgpack.h
     src/settings/settings_path.c
