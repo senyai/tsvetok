@@ -241,10 +241,12 @@ static inline void flower_scale(cui_vec2 dst[6], cui_vec2 const petals[6],
 static void paint_flower(cui_ctx *ui, cui_rect r, void *user) {
   flower_state const *s = (flower_state *)user;
   flower_size const flower = get_flower_size(&r);
+  float const symbol_scale = flower.scale * 0.2;
   cui_vec2 pts[6];
   for (int i = 0; i < 6; i++) {
     flower_scale(pts, g_petals[i], &flower);
-    float const t = cui_animate(ui, i, s->clicked_index == i ? 1.0f : 0.0f);
+    float const t = cui_animate_spring(
+        ui, i, s->clicked_index == i ? 1.0f : 0.0f, 0.2f, 0.0f);
     cui_color fill = cui_mix(cui_color_of(ui, CUI_COLOR_SURFACE_MUTED),
                              cui_color_of(ui, s->clicked_color), t);
     cui_draw_polygon(ui, pts, 6, fill);
@@ -255,17 +257,67 @@ static void paint_flower(cui_ctx *ui, cui_rect r, void *user) {
                         .h = (pts[1].y - pts[4].y)};
     switch (s->count) {
       case 1:
-        char *const icon = s->symbols[i][0];
-        cui_draw_icon(ui, icon, icon_rc, flower.scale * 0.5,
+        cui_draw_icon(ui, s->symbols[i][0], icon_rc, symbol_scale,
                       CUI_COLOR_FOREGROUND);
+        break;
+      case 4:
+        icon_rc.h /= 4;
+        icon_rc.w /= 4;
+        icon_rc.x += icon_rc.w * 1.5;
+        icon_rc.y += icon_rc.h * 0.5;
+        cui_draw_icon(ui, s->symbols[i][0], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+        icon_rc.x -= icon_rc.w * 0.75;
+        icon_rc.y += icon_rc.h;
+        cui_draw_icon(ui, s->symbols[i][1], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+        icon_rc.x += icon_rc.w * 1.5;
+
+        cui_draw_icon(ui, s->symbols[i][2], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+        icon_rc.x -= icon_rc.w * 0.75;
+        icon_rc.y += icon_rc.h;
+        cui_draw_icon(ui, s->symbols[i][3], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+        break;
+      case 7:
+        icon_rc.h /= 4;
+        icon_rc.w /= 4;
+        icon_rc.x += icon_rc.w * 1.5;
+        icon_rc.y += icon_rc.h * 0.5;
+        cui_draw_icon(ui, s->symbols[i][0], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+        icon_rc.y += icon_rc.h;
+        cui_draw_icon(ui, s->symbols[i][1], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+        icon_rc.y += icon_rc.h;
+        cui_draw_icon(ui, s->symbols[i][2], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+
+        icon_rc.y -= icon_rc.h * 1.5;
+        icon_rc.x -= icon_rc.w;
+        cui_draw_icon(ui, s->symbols[i][3], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+        icon_rc.x += icon_rc.w * 2;
+        cui_draw_icon(ui, s->symbols[i][4], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+
+        icon_rc.x -= icon_rc.w * 2;
+        icon_rc.y += icon_rc.h;
+        cui_draw_icon(ui, s->symbols[i][5], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+
+        icon_rc.x += icon_rc.w * 2;
+        cui_draw_icon(ui, s->symbols[i][6], icon_rc, symbol_scale,
+                      CUI_COLOR_FOREGROUND);
+
         break;
 
       default:
         break;
     }
   }
-  cui_draw_icon(ui, s->current_symbol, r, flower.scale * 0.5,
-                CUI_COLOR_FOREGROUND);
+  cui_draw_icon(ui, s->current_symbol, r, symbol_scale, CUI_COLOR_FOREGROUND);
 }
 
 static void draw_heart(cui_ctx *ui, cui_vec2 center, float scale,
@@ -448,6 +500,7 @@ void *screen_tsvetok(cui_app *app) {
         cui_app_fullscreen(NULL);
     }
   }
+  return NULL;
 finish:
   g_game_result.level = level;
   return screen_end;
