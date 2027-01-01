@@ -1,8 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 
-char *read_file(long *size_out, const char path[]) {
-  char *buffer = NULL;
+uint8_t *read_file(long size_out[1], const char path[restrict]) {
+  uint8_t *buffer = NULL;
   FILE *fp = fopen(path, "rb");
   if (!fp) return NULL;
 

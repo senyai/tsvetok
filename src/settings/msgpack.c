@@ -3,11 +3,33 @@
 
 #include "../byte_buffer.h"
 
+// NULL - no memory, valid printer to the begining of the extended area
+static NOINLINE uint8_t *bb_extend(ByteBuf *b, size_t size) {
+  uint8_t *cur_end = b->data + b->size;
+  if (b->size + size <= b->cap) {
+    b->size += size;
+    return cur_end;
+  }
+  size_t newcap = b->cap ? b->cap : 64;
+  while (newcap < b->size + size) {
+    newcap *= 2;
+  }
+  uint8_t *p = (uint8_t *)realloc(b->data, newcap);
+  if (!p) {
+    return NULL;
+  }
+  b->data = p;
+  b->cap = newcap;
+  cur_end = b->data + b->size;
+  b->size += size;
+  return cur_end;
+}
+
 //
 // Writers
 //
 
-bool NOINLINE put_str(ByteBuf *buf, char const str[], unsigned char size) {
+bool NOINLINE put_str(ByteBuf *buf, char const str[], uint32_t size) {
   uint8_t *data;
   if (size < 32) {
     data = bb_extend(buf, 1 + size);
@@ -146,8 +168,8 @@ typedef union {
   uint8_t b[4];
 } int32_bytes_union;
 
-bool get_map(uint32_t *dict_size, uint32_t *buffer_pos, uint8_t const *src,
-             uint32_t src_size) {
+bool get_map(uint32_t dict_size[1], uint32_t buffer_pos[1],
+             uint8_t const src[restrict], uint32_t src_size) {
   if (*buffer_pos + 1 > src_size) {
     return false;
   }
@@ -276,7 +298,7 @@ bool get_int32(int32_t *value, uint32_t *buffer_pos, uint8_t const *src,
   src += *buffer_pos;
   uint8_t cur_byte = src[0];
 
-  if (cur_byte <= 0x7f && cur_byte >= -32) {  // positive fixint
+  if (cur_byte <= 0x7f && (int8_t)cur_byte >= -32) {  // positive fixint
     *value = cur_byte;
     *buffer_pos += 1;
     return true;

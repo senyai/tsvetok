@@ -32,7 +32,7 @@ ranctx raninit(double seed) {
   return state;
 }
 
-uint32_t random_int(ranctx x[0], uint32_t min, uint32_t max) {
+uint32_t random_uint32(ranctx x[1], uint32_t min, uint32_t max) {
   uint32_t r = ranval(x);
   uint32_t range = max - min + 1u;
   if (range == 0u) {

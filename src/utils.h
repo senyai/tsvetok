@@ -20,4 +20,4 @@ typedef struct ranctx {
 
 uint32_t ranval(ranctx x[1]);
 ranctx raninit(double seed);
-uint32_t random_int(ranctx x[0], uint32_t min, uint32_t max);
+uint32_t random_uint32(ranctx x[1], uint32_t min, uint32_t max);
