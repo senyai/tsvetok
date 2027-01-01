@@ -12,9 +12,15 @@ typedef struct {
 } LevelInfo;
 
 typedef struct {
-  uint32_t level_count;
-  LevelInfo level;
+  uint32_t level_count;  // total number of levels
+  LevelInfo level;       // what to do
 } LevelSet;
+
+typedef struct {
+  LevelSet *level_sets;
+  char *name;  // easy/hard/custom
+  int level_sets_count;
+} Game;
 
 typedef struct {
   uint32_t total_level;        // 0 - based
@@ -22,6 +28,9 @@ typedef struct {
   LevelSet const *current_set;
 } LevelIterator;
 
-bool iter_levels(LevelInfo level_info[1], LevelIterator iter[1]);
+LevelInfo const *iter_levels(Game const game[1], LevelIterator iter[1]);
+int game_count_levels(Game const *game);
 
-extern const LevelSet g_levels_easy[];
+extern const Game g_game_easy;
+extern const Game g_game_normal;
+extern const Game g_game_hard;

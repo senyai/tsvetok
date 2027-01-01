@@ -6,6 +6,8 @@ add_subdirectory(CUI)
 
 add_executable(tsvetok
     src/tsvetok.c
+    src/flower.c
+    src/flower.h
     src/screen_start.c
     src/screen_tsvetok.c
     src/screen_end.c

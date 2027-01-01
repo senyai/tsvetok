@@ -3,7 +3,7 @@
 #include "../byte_buffer.h"
 
 bool put_array(ByteBuf *buf, uint32_t size);
-bool put_str(ByteBuf *buf, char const str[], unsigned char size);
+bool put_str(ByteBuf *buf, char const str[], uint32_t size);
 bool put_cstr(ByteBuf *buf, char const str[]);
 bool put_nil(ByteBuf *buf);
 bool put_bool(ByteBuf *buf, bool value);

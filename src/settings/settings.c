@@ -1,3 +1,4 @@
+
 #include "settings.h"
 
 #include <cui/cui.h>
@@ -5,6 +6,12 @@
 #include <string.h>
 
 #include "msgpack.h"
+
+static NOINLINE void bb_free(ByteBuf *b) {
+  free(b->data);
+  b->data = NULL;
+  b->size = b->cap = 0;
+}
 
 bool tsvetok_settings_to_bytes(ByteBuf *dst, tsvetok_settings const *settings) {
   return put_dict(dst, 11) && put_cstr(dst, "dark") &&
@@ -23,8 +30,8 @@ bool tsvetok_settings_to_bytes(ByteBuf *dst, tsvetok_settings const *settings) {
          put_bool(dst, settings->window.has_position);
 }
 
-static bool get_cstr(uint8_t str_out[restrict], uint32_t str_out_size,
-                     uint32_t *buffer_pos, uint8_t const *src,
+static bool get_cstr(char str_out[restrict], uint32_t str_out_size,
+                     uint32_t buffer_pos[1], uint8_t const src[restrict],
                      uint32_t src_size) {
   uint8_t const *str_ptr;
   uint32_t str_size;
@@ -49,9 +56,9 @@ static inline int *get_settings_int32s(uint8_t const *str_ptr,
     if (str_ptr[0] == 'y') {
       return &settings->window.y;
     }
-  } else if (str_size = 5 && memcmp(str_ptr, "width", 5) == 0) {
+  } else if (str_size == 5 && memcmp(str_ptr, "width", 5) == 0) {
     return &settings->window.width;
-  } else if (str_size = 6 && memcmp(str_ptr, "height", 6) == 0) {
+  } else if (str_size == 6 && memcmp(str_ptr, "height", 6) == 0) {
     return &settings->window.height;
   }
   return NULL;
@@ -72,7 +79,8 @@ static inline bool *get_settings_bools(uint8_t const *str_ptr,
   return NULL;
 }
 
-bool tsvetok_settings_from_bytes(tsvetok_settings *settings, uint8_t const *src,
+bool tsvetok_settings_from_bytes(tsvetok_settings settings[1],
+                                 uint8_t const src[restrict],
                                  uint32_t src_size) {
   uint32_t buffer_pos = 0;
   unsigned int dict_size;
@@ -89,7 +97,7 @@ bool tsvetok_settings_from_bytes(tsvetok_settings *settings, uint8_t const *src,
       return false;
     }
     bool *where_bool;
-    if (where_bool = get_settings_bools(str_ptr, str_size, settings)) {
+    if ((where_bool = get_settings_bools(str_ptr, str_size, settings))) {
       if (!get_bool(where_bool, &buffer_pos, src, src_size)) {
         return false;
       }
@@ -125,7 +133,7 @@ bool tsvetok_settings_from_bytes(tsvetok_settings *settings, uint8_t const *src,
       continue;
     }
     int *where_i32;
-    if (where_i32 = get_settings_int32s(str_ptr, str_size, settings)) {
+    if ((where_i32 = get_settings_int32s(str_ptr, str_size, settings))) {
       if (!get_int32(where_i32, &buffer_pos, src, src_size)) {
         return false;
       }
@@ -136,7 +144,7 @@ bool tsvetok_settings_from_bytes(tsvetok_settings *settings, uint8_t const *src,
   return true;
 }
 
-char *read_file(long *size_out, const char path[]);
+uint8_t *read_file(long size_out[1], const char path[restrict]);
 char *get_user_save_dir(const char *app_name);
 
 char *join(const char *dir, const char *name) {
@@ -161,8 +169,8 @@ static tsvetok_settings tsvetok_settings_default(void) {
 }
 
 bool tsvetok_settings_to_user_path(tsvetok_settings const *settings) {
-  ByteBuf buf = {};
-  char *conf_path;
+  ByteBuf buf = {.data=NULL};
+  char *conf_path = 0;
   if (!tsvetok_settings_to_bytes(&buf, settings)) {
     goto error;
   }
@@ -202,14 +210,14 @@ bool tsvetok_settings_from_user_path_or_default(tsvetok_settings *settings) {
     return false;
   }
   long cfg_size;
-  char *data = read_file(&cfg_size, conf_path);
+  uint8_t *file_content = read_file(&cfg_size, conf_path);
   fprintf(stderr, "loaded %s\n", conf_path);
   free(conf_path);
-  if (!data) {  // treat it like file does not exists error
+  if (!file_content) {  // treat it like file does not exists error
     *settings = tsvetok_settings_default();
     return true;
   }
-  bool ret = tsvetok_settings_from_bytes(settings, data, cfg_size);
-  free(data);
+  bool ret = tsvetok_settings_from_bytes(settings, file_content, cfg_size);
+  free(file_content);
   return ret;
 }

@@ -51,14 +51,15 @@ int main(void) {
 
   cui_font_add_system_fallback(cui_app_ui(app));
 
-  screen_function_t current_screen = screen_start;
-  while (current_screen = current_screen(app)) {
+  screen_function_t current_screen = (screen_function_t)screen_start;
+  while ((current_screen = current_screen(app))) {
   }
 
   bool is_fullscreen = cui_app_window_state(NULL) == CUI_WINDOW_FULLSCREEN;
   cui_window_placement current_window_placement;
   cui_app_placement(app, &current_window_placement);
-  if (memcmp(&current_window_placement, &g_settings.window,
+  if (g_settings.updated ||
+      memcmp(&current_window_placement, &g_settings.window,
              sizeof(cui_window_placement)) != 0 ||
       is_fullscreen != g_settings.is_fullscreen) {
     g_settings.window = current_window_placement;

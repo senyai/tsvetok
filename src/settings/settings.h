@@ -1,6 +1,7 @@
 #pragma once
-#include <stdbool.h>
 #include <cui/cui_app.h>
+#include <stdbool.h>
+
 #include "../byte_buffer.h"
 
 typedef struct {
@@ -10,6 +11,7 @@ typedef struct {
   char last_used_difficulty[4];  // nul terminated string
   char language[4];              // nul terminated string
   uint16_t accent;
+  bool updated;  // indicate that settings must be saved on close
 } tsvetok_settings;
 
 bool tsvetok_settings_to_user_path(tsvetok_settings const* settings);
